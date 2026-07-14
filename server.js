@@ -32,7 +32,7 @@ const ADMIN_KEY = process.env.ADMIN_KEY || "doimatkhaunay";
 
 const BETTING_MS = 15000; // time players can place bets
 const REVEAL_MS = 4000; // dramatic pause while dice "roll"
-const RESULT_MS = 4000; // time result stays on screen before next round
+const RESULT_MS = 6000; // time result stays on screen before next round
 
 // ---------- In-memory state (resets if server restarts) ----------
 /** @type {Map<string, {id:string, name:string, balance:number, bet:{tai:number, xiu:number}}>} */

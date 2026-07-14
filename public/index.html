@@ -92,6 +92,20 @@
   .countdown-num{font-size:44px;font-weight:800;}
 
   .dice-row{display:flex;gap:14px;}
+  .dice-stage{position:relative;width:190px;height:60px;display:flex;align-items:center;justify-content:center;}
+  .bowl{
+    position:absolute;left:50%;top:50%;width:180px;height:110px;
+    transform:translate(-50%,-50%);
+    display:none;align-items:center;justify-content:center;
+    cursor:grab;touch-action:none;user-select:none;z-index:20;
+  }
+  .bowl.dragging{cursor:grabbing;}
+  .bowl-svg{width:100%;height:100%;filter:drop-shadow(0 8px 16px rgba(0,0,0,.6));pointer-events:none;}
+  .bowl-hint{
+    position:absolute;bottom:-6px;font-size:11px;color:var(--warning);font-weight:800;
+    white-space:nowrap;animation:pulseHint 1.3s ease-in-out infinite;pointer-events:none;
+  }
+  @keyframes pulseHint{0%,100%{opacity:.45;}50%{opacity:1;}}
   .die{
     width:52px;height:52px;border-radius:14px;
     background:linear-gradient(160deg,#1f2937,#0b1220);
@@ -230,10 +244,30 @@
         </svg>
         <div class="ring-center">
           <div class="countdown-num" id="countdownNum">--</div>
-          <div class="dice-row" id="diceRow">
-            <div class="die" id="die0">?</div>
-            <div class="die" id="die1">?</div>
-            <div class="die" id="die2">?</div>
+          <div class="dice-stage">
+            <div class="dice-row" id="diceRow">
+              <div class="die" id="die0">?</div>
+              <div class="die" id="die1">?</div>
+              <div class="die" id="die2">?</div>
+            </div>
+            <div class="bowl" id="diceBowl">
+              <svg class="bowl-svg" viewBox="0 0 160 100" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <radialGradient id="bowlBody" cx="50%" cy="25%" r="75%">
+                    <stop offset="0%" stop-color="#3b4252"/>
+                    <stop offset="100%" stop-color="#0b1220"/>
+                  </radialGradient>
+                  <linearGradient id="bowlRim" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#F59E0B"/>
+                    <stop offset="50%" stop-color="#FDE68A"/>
+                    <stop offset="100%" stop-color="#F59E0B"/>
+                  </linearGradient>
+                </defs>
+                <path d="M10,48 Q80,-8 150,48 Q150,92 80,92 Q10,92 10,48 Z" fill="url(#bowlBody)" stroke="url(#bowlRim)" stroke-width="4"/>
+                <ellipse cx="80" cy="48" rx="70" ry="13" fill="none" stroke="url(#bowlRim)" stroke-width="4"/>
+              </svg>
+              <div class="bowl-hint">Kéo ra xem!</div>
+            </div>
           </div>
         </div>
       </div>
@@ -386,6 +420,82 @@ document.getElementById("adminGiveBtn").onclick = ()=>{
   socket.emit("adminGive", { key, targetName, amount });
 };
 
+// ---------------- Dice bowl (drag to reveal) ----------------
+const bowlEl = document.getElementById("diceBowl");
+let bowlDragging = false;
+let bowlStart = { x: 0, y: 0 };
+let bowlRevealed = false;
+let pendingReveal = null;
+let autoLiftTimer = null;
+
+function showBowl(){
+  clearTimeout(autoLiftTimer);
+  bowlEl.style.display = "flex";
+  bowlEl.style.transition = "none";
+  bowlEl.style.opacity = "1";
+  bowlEl.style.transform = "translate(-50%,-50%) rotate(0deg)";
+  bowlRevealed = false;
+  // Safety net: if nobody drags it, lift it automatically before the next round starts
+  autoLiftTimer = setTimeout(()=>{ if(!bowlRevealed) liftBowl(0, -1); }, 4500);
+}
+
+function hideBowlInstant(){
+  clearTimeout(autoLiftTimer);
+  bowlEl.style.display = "none";
+  bowlRevealed = false;
+  pendingReveal = null;
+}
+
+function liftBowl(dirX, dirY){
+  if(bowlRevealed) return;
+  bowlRevealed = true;
+  clearTimeout(autoLiftTimer);
+  const flyX = dirX * 260;
+  const flyY = dirY * 260 - 60;
+  bowlEl.style.transition = "transform .45s cubic-bezier(.2,.8,.3,1), opacity .45s ease";
+  bowlEl.style.transform = `translate(calc(-50% + ${flyX}px), calc(-50% + ${flyY}px)) rotate(${dirX*45 - 15}deg)`;
+  bowlEl.style.opacity = "0";
+  setTimeout(()=>{ bowlEl.style.display = "none"; finishReveal(); }, 420);
+}
+
+function finishReveal(){
+  if(!pendingReveal) return;
+  revealDice(pendingReveal.dice, pendingReveal.outcome);
+  if(pendingReveal.net > 0) toast(`Thắng +${fmt(pendingReveal.net)}!`, "success");
+  else if(pendingReveal.net < 0) toast(`Thua ${fmt(Math.abs(pendingReveal.net))}`, "danger");
+  pendingReveal = null;
+}
+
+bowlEl.addEventListener("pointerdown", (e)=>{
+  if(bowlEl.style.display === "none") return;
+  bowlDragging = true;
+  bowlEl.setPointerCapture(e.pointerId);
+  bowlEl.classList.add("dragging");
+  bowlStart = { x: e.clientX, y: e.clientY };
+});
+bowlEl.addEventListener("pointermove", (e)=>{
+  if(!bowlDragging) return;
+  const dx = e.clientX - bowlStart.x;
+  const dy = e.clientY - bowlStart.y;
+  bowlEl.style.transition = "none";
+  bowlEl.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${dx*0.15}deg)`;
+  const dist = Math.hypot(dx, dy);
+  if(dist > 65){
+    bowlDragging = false;
+    const norm = dist ? { x: dx/dist, y: dy/dist } : { x: 0, y: -1 };
+    liftBowl(norm.x, norm.y);
+  }
+});
+function endBowlDrag(){
+  if(!bowlDragging) return;
+  bowlDragging = false;
+  bowlEl.classList.remove("dragging");
+  bowlEl.style.transition = "transform .25s ease";
+  bowlEl.style.transform = "translate(-50%,-50%) rotate(0deg)";
+}
+bowlEl.addEventListener("pointerup", endBowlDrag);
+bowlEl.addEventListener("pointercancel", endBowlDrag);
+
 // ---------------- Connection (auto-connects to whatever server hosts this page) ----------------
 document.getElementById("nameInput").addEventListener("keydown", (e)=>{
   if(e.key === "Enter" && socket) socket.emit("setName", e.target.value);
@@ -448,17 +558,17 @@ function connect(){
   });
 
   socket.on("roundSettled", (data)=>{
-    revealDice(data.dice, data.outcome);
     const mine = data.roundResults.find(r=> socket && r.id === socket.id);
     if(mine){
       myBalance = mine.balance;
       document.getElementById("balanceText").textContent = fmt(myBalance);
-      if(mine.net > 0) toast(`Thắng +${fmt(mine.net)}!`, "success");
-      else if(mine.net < 0) toast(`Thua ${fmt(mine.net)}`, "danger");
     }
     myBet = {tai:0, xiu:0};
     document.getElementById("myTai").textContent = "";
     document.getElementById("myXiu").textContent = "";
+
+    pendingReveal = { dice: data.dice, outcome: data.outcome, net: mine ? mine.net : 0 };
+    showBowl();
   });
 
   socket.on("chat", (msg)=>{
@@ -498,6 +608,7 @@ function applyState(state){
   if(state.phase === "betting"){
     label.textContent = "Đặt cược ngay!"; label.className = "phase-label phase-betting";
     setDiceIdle();
+    hideBowlInstant();
   } else if(state.phase === "revealing"){
     label.textContent = "Đang lắc xúc xắc..."; label.className = "phase-label phase-revealing";
     shakeDice();
@@ -512,7 +623,7 @@ function applyState(state){
   if(state.playerCount != null) document.getElementById("playerCount").textContent = state.playerCount;
 
   const remain = Math.max(0, state.phaseEndsAt - Date.now());
-  const total = state.phase === "betting" ? 15000 : state.phase === "revealing" ? 4000 : 4000;
+  const total = state.phase === "betting" ? 15000 : state.phase === "revealing" ? 4000 : 6000;
   updateRing(remain, total, state.phase);
 
   if(state.phase !== "result"){
