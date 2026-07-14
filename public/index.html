@@ -453,8 +453,8 @@ function connect(){
     if(mine){
       myBalance = mine.balance;
       document.getElementById("balanceText").textContent = fmt(myBalance);
-      if(mine.delta > 0) toast(`Thắng +${fmt(mine.delta)}!`, "success");
-      else if(mine.delta < 0) toast(`Thua ${fmt(mine.delta)}`, "danger");
+      if(mine.net > 0) toast(`Thắng +${fmt(mine.net)}!`, "success");
+      else if(mine.net < 0) toast(`Thua ${fmt(mine.net)}`, "danger");
     }
     myBet = {tai:0, xiu:0};
     document.getElementById("myTai").textContent = "";

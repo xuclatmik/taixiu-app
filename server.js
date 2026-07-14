@@ -123,16 +123,20 @@ function startResultPhase(io) {
   for (const p of players.values()) {
     const staked = p.bet.tai + p.bet.xiu;
     if (staked === 0) continue;
+    // NOTE: the stake was already subtracted from balance at bet time
+    // (see placeBet). So here we only ever ADD money back - the amount
+    // for a losing side, or a "bao" round, is simply 0 (nothing lost
+    // twice). A winning side pays back stake + equal profit, i.e. 2x.
     let delta = 0;
-    if (outcome === "bao") {
-      delta = -staked;
-    } else if (outcome === "tai") {
-      delta = p.bet.tai - p.bet.xiu;
-    } else {
-      delta = p.bet.xiu - p.bet.tai;
+    if (outcome === "tai") {
+      delta = p.bet.tai * 2;
+    } else if (outcome === "xiu") {
+      delta = p.bet.xiu * 2;
     }
+    // outcome === "bao": delta stays 0, both sides already lost their stake
     p.balance += delta;
-    roundResults.push({ id: p.id, name: p.name, delta, balance: p.balance });
+    const net = delta - staked; // actual profit (+) or loss (-) this round
+    roundResults.push({ id: p.id, name: p.name, delta, net, balance: p.balance });
   }
 
   history.unshift({
