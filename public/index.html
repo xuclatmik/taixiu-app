@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tài Xỉu — Chơi Cùng Bạn Bè (Demo Xu Ảo)</title>
+<style>
+  :root{
+    --bg:#09090B;
+    --card:#111827;
+    --primary:#3B82F6;
+    --secondary:#8B5CF6;
+    --success:#22C55E;
+    --danger:#EF4444;
+    --warning:#F59E0B;
+    --text:#FFFFFF;
+    --sub:#9CA3AF;
+    --border:rgba(255,255,255,.08);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(59,130,246,.18), transparent 60%),
+      radial-gradient(1000px 500px at 90% 10%, rgba(139,92,246,.16), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    min-height:100vh;
+    padding-bottom:60px;
+  }
+  a{color:inherit;}
+  .glass{
+    background: rgba(17,24,39,.72);
+    backdrop-filter: blur(18px);
+    border:1px solid var(--border);
+    border-radius:20px;
+  }
+  /* ---------- Navbar ---------- */
+  .navbar{
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
+    padding:14px 24px; margin:16px; border-radius:20px;
+    position:sticky; top:12px; z-index:50;
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:.5px;}
+  .brand .dot{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--secondary));box-shadow:0 0 16px 4px rgba(139,92,246,.6);}
+  .nav-right{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .pill{
+    display:flex;align-items:center;gap:8px;
+    background:rgba(255,255,255,.04); border:1px solid var(--border);
+    padding:8px 14px;border-radius:999px; font-size:14px;
+  }
+  .balance{color:var(--warning);font-weight:700;}
+  input.name-input{
+    background:transparent;border:none;color:var(--text);font-size:14px;outline:none;width:120px;
+  }
+  /* ---------- Layout ---------- */
+  .wrap{max-width:1200px;margin:0 auto;padding:0 16px;display:grid;grid-template-columns:1fr;gap:16px;}
+  @media(min-width:980px){
+    .wrap{grid-template-columns: 2fr 1fr;}
+  }
+  .card{padding:20px;margin-bottom:0;}
+  .section-title{font-size:13px;text-transform:uppercase;letter-spacing:1.5px;color:var(--sub);margin:0 0 12px;font-weight:700;}
+
+  /* ---------- Admin bar ---------- */
+  .adminbar{display:none;gap:8px;flex-wrap:wrap;align-items:stretch;margin:0 16px 8px;padding:14px 18px;}
+  .adminbar input{flex:1;min-width:140px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:12px;padding:10px 14px;color:var(--text);font-size:13px;outline:none;}
+  .btn{
+    cursor:pointer;border:none;border-radius:12px;padding:10px 18px;font-weight:700;font-size:13px;
+    color:white; transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .btn:active{transform:scale(.96);}
+  .btn-primary{background:linear-gradient(135deg,var(--primary),#2563eb); box-shadow:0 0 20px rgba(59,130,246,.35);}
+  .btn-ghost{background:rgba(255,255,255,.06); border:1px solid var(--border);}
+  .status-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px;}
+  .status-on{background:var(--success);box-shadow:0 0 8px var(--success);}
+  .status-off{background:var(--danger);box-shadow:0 0 8px var(--danger);}
+
+  /* ---------- Game stage ---------- */
+  .stage{position:relative;display:flex;flex-direction:column;align-items:center;padding:28px 20px 20px;overflow:hidden;}
+  .round-tag{font-size:13px;color:var(--sub);margin-bottom:6px;letter-spacing:.5px;}
+  .phase-label{font-weight:800;font-size:15px;margin-bottom:18px;padding:5px 16px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--border);}
+  .phase-betting{color:var(--primary);}
+  .phase-revealing{color:var(--warning);}
+  .phase-result{color:var(--success);}
+
+  .ring-wrap{position:relative;width:200px;height:200px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;}
+  svg.ring{position:absolute;inset:0;transform:rotate(-90deg);}
+  .ring-bg{stroke:rgba(255,255,255,.06);}
+  .ring-fg{stroke:var(--primary);stroke-linecap:round;transition:stroke-dashoffset .25s linear, stroke .3s ease;filter:drop-shadow(0 0 8px currentColor);}
+  .ring-center{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;}
+  .countdown-num{font-size:44px;font-weight:800;}
+
+  .dice-row{display:flex;gap:14px;}
+  .die{
+    width:52px;height:52px;border-radius:14px;
+    background:linear-gradient(160deg,#1f2937,#0b1220);
+    border:1px solid rgba(255,255,255,.14);
+    display:grid;place-items:center;font-size:24px;font-weight:900;color:var(--text);
+    box-shadow: inset 0 0 12px rgba(255,255,255,.05), 0 6px 16px rgba(0,0,0,.5);
+  }
+  .die.shaking{animation:shake .18s infinite;}
+  @keyframes shake{
+    0%{transform:translate(0,0) rotate(0deg);}
+    25%{transform:translate(-3px,2px) rotate(-8deg);}
+    50%{transform:translate(3px,-2px) rotate(8deg);}
+    75%{transform:translate(-2px,-2px) rotate(-4deg);}
+    100%{transform:translate(0,0) rotate(0deg);}
+  }
+  .die.landed{animation:pop .35s ease;}
+  @keyframes pop{0%{transform:scale(.4) rotate(0);}70%{transform:scale(1.15);}100%{transform:scale(1);}}
+  .result-banner{margin-top:14px;font-size:20px;font-weight:900;padding:8px 22px;border-radius:14px;}
+  .result-tai{color:var(--success);background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.3);}
+  .result-xiu{color:var(--danger);background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);}
+  .result-bao{color:var(--warning);background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.3);}
+
+  /* ---------- Betting area ---------- */
+  .bet-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px;}
+  .bet-box{
+    border-radius:20px;padding:20px;text-align:center;cursor:pointer;user-select:none;
+    border:2px solid var(--border); transition:transform .15s ease, box-shadow .2s ease, border-color .2s ease;
+    position:relative; overflow:hidden;
+  }
+  .bet-box:hover{transform:translateY(-3px);}
+  .bet-box:active{transform:scale(.98);}
+  .bet-tai{background:linear-gradient(160deg, rgba(34,197,94,.14), rgba(17,24,39,.4));}
+  .bet-xiu{background:linear-gradient(160deg, rgba(239,68,68,.14), rgba(17,24,39,.4));}
+  .bet-box.selected.bet-tai{border-color:var(--success); box-shadow:0 0 26px rgba(34,197,94,.35);}
+  .bet-box.selected.bet-xiu{border-color:var(--danger); box-shadow:0 0 26px rgba(239,68,68,.35);}
+  .bet-title{font-size:24px;font-weight:900;letter-spacing:1px;}
+  .bet-sub{font-size:12px;color:var(--sub);margin-top:2px;}
+  .bet-total{font-size:18px;font-weight:800;margin-top:10px;}
+  .bet-odds{font-size:12px;color:var(--sub);margin-top:2px;}
+  .my-stake{margin-top:8px;font-size:13px;color:var(--warning);font-weight:700;min-height:16px;}
+
+  .chip-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px;}
+  .chip{
+    width:56px;height:56px;border-radius:50%;display:grid;place-items:center;
+    font-size:11px;font-weight:800;cursor:pointer;color:white;
+    border:2px dashed rgba(255,255,255,.25);
+    background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.15), transparent 60%), linear-gradient(160deg,var(--primary),var(--secondary));
+    transition:transform .12s ease;
+  }
+  .chip:hover{transform:translateY(-2px) scale(1.05);}
+  .chip.active{border-color:var(--warning); box-shadow:0 0 14px rgba(245,158,11,.6);}
+  .action-row{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap;}
+  .action-row .btn{min-width:90px;}
+  .btn-clear{background:rgba(255,255,255,.06);}
+  .btn-double{background:rgba(59,130,246,.3);}
+  .btn-allin{background:linear-gradient(135deg,var(--danger),#b91c1c);}
+
+  /* ---------- History / roadmap ---------- */
+  .history-row{display:flex;flex-wrap:wrap;gap:6px;}
+  .hist-cell{
+    width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:800;
+    border:1px solid var(--border);
+  }
+  .hist-tai{background:rgba(34,197,94,.18);color:var(--success);}
+  .hist-xiu{background:rgba(239,68,68,.18);color:var(--danger);}
+  .hist-bao{background:rgba(245,158,11,.18);color:var(--warning);}
+
+  .hist-list{max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px;}
+  .hist-item{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.03);}
+  .hist-item .dice-mini{color:var(--sub);font-size:11px;}
+
+  /* ---------- Side panel ---------- */
+  .stat-line{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px dashed var(--border);}
+  .stat-line:last-child{border-bottom:none;}
+  .leader-item{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;}
+  .leader-rank{color:var(--sub);width:22px;display:inline-block;}
+
+  .chat-box{display:flex;flex-direction:column;height:260px;}
+  .chat-log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px;margin-bottom:8px;}
+  .chat-msg{font-size:13px;}
+  .chat-msg b{color:var(--secondary);}
+  .chat-input-row{display:flex;gap:8px;}
+  .chat-input-row input{flex:1;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:10px;padding:8px 12px;color:var(--text);outline:none;font-size:13px;}
+
+  /* ---------- Toasts ---------- */
+  #toasts{position:fixed;top:16px;right:16px;display:flex;flex-direction:column;gap:8px;z-index:200;}
+  .toast{
+    padding:12px 18px;border-radius:14px;font-size:13px;font-weight:600;
+    border:1px solid var(--border); min-width:220px;
+    animation: slidein .25s ease;
+  }
+  @keyframes slidein{from{transform:translateX(30px);opacity:0;}to{transform:translateX(0);opacity:1;}}
+  .toast-success{background:rgba(34,197,94,.16);color:var(--success);}
+  .toast-danger{background:rgba(239,68,68,.16);color:var(--danger);}
+  .toast-info{background:rgba(59,130,246,.16);color:var(--primary);}
+  .toast-warning{background:rgba(245,158,11,.16);color:var(--warning);}
+
+  ::-webkit-scrollbar{width:6px;}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:10px;}
+</style>
+</head>
+<body>
+
+<div id="toasts"></div>
+
+<div class="navbar glass">
+  <div class="brand"><span class="dot"></span> TÀI XỈU • DEMO XU ẢO</div>
+  <div class="nav-right">
+    <span class="pill"><span id="statusDot" class="status-dot status-off"></span><span id="statusText">Đang kết nối...</span></span>
+    <span class="pill">👤 <input class="name-input" id="nameInput" placeholder="Tên của bạn" maxlength="20" /></span>
+    <span class="pill">💰 <span class="balance" id="balanceText">0</span></span>
+    <button class="btn btn-ghost" id="adminToggleBtn">⚙ Admin</button>
+  </div>
+</div>
+
+<div class="adminbar glass" id="adminPanel">
+  <div style="flex-basis:100%;font-size:13px;color:var(--sub);font-weight:700;">CỘNG XU CHO NGƯỜI CHƠI (chỉ admin)</div>
+  <input id="adminKey" type="password" placeholder="Mã admin" />
+  <input id="adminTarget" placeholder="Tên người chơi (đúng như họ đặt)" />
+  <input id="adminAmount" type="number" placeholder="Số xu (âm để trừ)" />
+  <button class="btn btn-primary" id="adminGiveBtn">Cộng xu</button>
+</div>
+
+<div class="wrap">
+  <!-- LEFT: main game -->
+  <div>
+    <div class="card glass stage">
+      <div class="round-tag">Phiên #<span id="roundId">--</span></div>
+      <div class="phase-label" id="phaseLabel">Đang kết nối server...</div>
+
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 200 200">
+          <circle class="ring-bg" cx="100" cy="100" r="88" stroke-width="10" fill="none"/>
+          <circle class="ring-fg" id="ringFg" cx="100" cy="100" r="88" stroke-width="10" fill="none"
+                  stroke-dasharray="553" stroke-dashoffset="553"/>
+        </svg>
+        <div class="ring-center">
+          <div class="countdown-num" id="countdownNum">--</div>
+          <div class="dice-row" id="diceRow">
+            <div class="die" id="die0">?</div>
+            <div class="die" id="die1">?</div>
+            <div class="die" id="die2">?</div>
+          </div>
+        </div>
+      </div>
+      <div id="resultBanner"></div>
+
+      <div class="bet-grid" style="width:100%;">
+        <div class="bet-box bet-tai" id="boxTai">
+          <div class="bet-title" style="color:var(--success);">TÀI</div>
+          <div class="bet-sub">Tổng 11–17</div>
+          <div class="bet-odds">Tỷ lệ 1:1</div>
+          <div class="bet-total" id="taiTotal">0</div>
+          <div class="my-stake" id="myTai"></div>
+        </div>
+        <div class="bet-box bet-xiu" id="boxXiu">
+          <div class="bet-title" style="color:var(--danger);">XỈU</div>
+          <div class="bet-sub">Tổng 4–10</div>
+          <div class="bet-odds">Tỷ lệ 1:1</div>
+          <div class="bet-total" id="xiuTotal">0</div>
+          <div class="my-stake" id="myXiu"></div>
+        </div>
+      </div>
+
+      <div class="chip-row" id="chipRow"></div>
+
+      <div class="action-row">
+        <button class="btn btn-double" id="btnDouble">x2 Cược</button>
+        <button class="btn btn-allin" id="btnAllin">All In</button>
+        <button class="btn btn-clear" id="btnClearSel">Bỏ chọn</button>
+      </div>
+      <div style="font-size:11px;color:var(--sub);margin-top:14px;text-align:center;max-width:420px;">
+        Luật chuẩn: nếu 3 xúc xắc ra cùng 1 mặt ("bão") thì cả hai bên Tài/Xỉu đều thua —
+        đây là luật phổ biến, áp dụng như nhau cho mọi người, không có can thiệp kết quả.
+      </div>
+    </div>
+
+    <div class="card glass" style="margin-top:16px;">
+      <div class="section-title">Lịch sử 50 phiên gần nhất</div>
+      <div class="history-row" id="historyGrid" style="margin-bottom:14px;"></div>
+      <div class="hist-list" id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT: side panel -->
+  <div>
+    <div class="card glass">
+      <div class="section-title">Thống kê phiên</div>
+      <div class="stat-line"><span>Người chơi online</span><span id="playerCount">0</span></div>
+      <div class="stat-line"><span>Tổng cược Tài</span><span id="statTai">0</span></div>
+      <div class="stat-line"><span>Tổng cược Xỉu</span><span id="statXiu">0</span></div>
+      <div class="stat-line"><span>Trạng thái phiên</span><span id="statPhase">-</span></div>
+    </div>
+
+    <div class="card glass" style="margin-top:16px;">
+      <div class="section-title">Bảng xếp hạng số dư</div>
+      <div id="leaderboard"></div>
+    </div>
+
+    <div class="card glass chat-box" style="margin-top:16px;">
+      <div class="section-title">Chat</div>
+      <div class="chat-log" id="chatLog"></div>
+      <div class="chat-input-row">
+        <input id="chatInput" placeholder="Nhắn gì đó..." maxlength="200" />
+        <button class="btn btn-primary" id="chatSend">Gửi</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+const RING_CIRC = 2 * Math.PI * 88;
+let socket = null;
+let selectedSide = null;
+let selectedChip = 1000;
+let myBalance = 0;
+let myBet = { tai: 0, xiu: 0 };
+let currentPhase = "betting";
+
+const chipValues = [100, 500, 1000, 5000, 10000, 50000, 100000];
+const chipLabels = {100:"100",500:"500",1000:"1K",5000:"5K",10000:"10K",50000:"50K",100000:"100K"};
+
+function fmt(n){ return Number(n).toLocaleString("vi-VN"); }
+
+function toast(msg, type="info"){
+  const el = document.createElement("div");
+  el.className = `toast toast-${type}`;
+  el.textContent = msg;
+  document.getElementById("toasts").appendChild(el);
+  setTimeout(()=>{ el.style.opacity="0"; el.style.transition="opacity .3s"; setTimeout(()=>el.remove(),300); }, 3200);
+}
+
+// ---------------- Chips UI ----------------
+function renderChips(){
+  const row = document.getElementById("chipRow");
+  row.innerHTML = "";
+  chipValues.forEach(v=>{
+    const el = document.createElement("div");
+    el.className = "chip" + (v===selectedChip ? " active" : "");
+    el.textContent = chipLabels[v];
+    el.onclick = ()=>{ selectedChip = v; renderChips(); };
+    row.appendChild(el);
+  });
+}
+renderChips();
+
+// ---------------- Bet box selection ----------------
+document.getElementById("boxTai").onclick = ()=> trySide("tai");
+document.getElementById("boxXiu").onclick = ()=> trySide("xiu");
+
+function trySide(side){
+  if(currentPhase !== "betting"){ toast("Vòng cược đã đóng, chờ phiên sau.", "warning"); return; }
+  if(!socket || !socket.connected){ toast("Bạn chưa kết nối tới server.", "danger"); return; }
+  placeBet(side, selectedChip);
+}
+
+function placeBet(side, amount){
+  if(amount <= 0) return;
+  if(amount > myBalance){ toast("Số dư không đủ.", "danger"); return; }
+  socket.emit("placeBet", { side, amount });
+  selectedSide = side;
+  document.getElementById("boxTai").classList.toggle("selected", side==="tai");
+  document.getElementById("boxXiu").classList.toggle("selected", side==="xiu");
+}
+
+document.getElementById("btnDouble").onclick = ()=>{
+  if(!selectedSide) return toast("Chọn Tài hoặc Xỉu trước.", "info");
+  placeBet(selectedSide, myBet[selectedSide] || selectedChip);
+};
+document.getElementById("btnAllin").onclick = ()=>{
+  if(!selectedSide) return toast("Chọn Tài hoặc Xỉu trước.", "info");
+  placeBet(selectedSide, myBalance);
+};
+document.getElementById("btnClearSel").onclick = ()=>{
+  selectedSide = null;
+  document.getElementById("boxTai").classList.remove("selected");
+  document.getElementById("boxXiu").classList.remove("selected");
+};
+
+// ---------------- Admin panel ----------------
+document.getElementById("adminToggleBtn").onclick = ()=>{
+  const panel = document.getElementById("adminPanel");
+  panel.style.display = panel.style.display === "none" || !panel.style.display ? "flex" : "none";
+};
+document.getElementById("adminGiveBtn").onclick = ()=>{
+  if(!socket || !socket.connected){ toast("Bạn chưa kết nối tới server.", "danger"); return; }
+  const key = document.getElementById("adminKey").value;
+  const targetName = document.getElementById("adminTarget").value.trim();
+  const amount = Number(document.getElementById("adminAmount").value);
+  if(!targetName || !amount){ toast("Nhập đủ tên người chơi và số xu.", "warning"); return; }
+  socket.emit("adminGive", { key, targetName, amount });
+};
+
+// ---------------- Connection (auto-connects to whatever server hosts this page) ----------------
+document.getElementById("nameInput").addEventListener("keydown", (e)=>{
+  if(e.key === "Enter" && socket) socket.emit("setName", e.target.value);
+});
+document.getElementById("nameInput").addEventListener("blur", (e)=>{
+  if(socket) socket.emit("setName", e.target.value);
+});
+
+function connect(){
+  socket = io(window.location.origin, { transports: ["websocket","polling"] });
+
+  socket.on("connect", ()=>{
+    document.getElementById("statusDot").className = "status-dot status-on";
+    document.getElementById("statusText").textContent = "Đã kết nối";
+    toast("Kết nối thành công!", "success");
+  });
+  socket.on("disconnect", ()=>{
+    document.getElementById("statusDot").className = "status-dot status-off";
+    document.getElementById("statusText").textContent = "Mất kết nối";
+    toast("Mất kết nối tới server.", "danger");
+  });
+  socket.on("connect_error", ()=> toast("Không kết nối được server.", "danger"));
+
+  socket.on("welcome", (data)=>{
+    myBalance = data.you.balance;
+    document.getElementById("balanceText").textContent = fmt(myBalance);
+    applyState(data.state);
+    renderHistory(data.history);
+    renderLeaderboard(data.leaderboard);
+  });
+
+  socket.on("state", applyState);
+  socket.on("history", renderHistory);
+  socket.on("leaderboard", renderLeaderboard);
+
+  socket.on("betAccepted", (data)=>{
+    myBalance = data.balance;
+    myBet = data.myBet;
+    document.getElementById("balanceText").textContent = fmt(myBalance);
+    document.getElementById("myTai").textContent = myBet.tai ? `Bạn cược: ${fmt(myBet.tai)}` : "";
+    document.getElementById("myXiu").textContent = myBet.xiu ? `Bạn cược: ${fmt(myBet.xiu)}` : "";
+    toast(`Đặt ${fmt(data.amount)} vào ${data.side==="tai"?"Tài":"Xỉu"}`, "success");
+  });
+
+  socket.on("errorMsg", (msg)=> toast(msg, "danger"));
+
+  socket.on("balanceUpdated", (data)=>{
+    myBalance = data.balance;
+    document.getElementById("balanceText").textContent = fmt(myBalance);
+    toast(data.amount > 0 ? `Bạn được cộng ${fmt(data.amount)} xu!` : `Bạn bị trừ ${fmt(-data.amount)} xu.`, data.amount > 0 ? "success" : "warning");
+  });
+
+  socket.on("adminGiveOk", (data)=>{
+    toast(`Đã cộng ${fmt(data.amount)} xu cho ${data.targetName} (số dư mới: ${fmt(data.balance)})`, "success");
+    document.getElementById("adminAmount").value = "";
+  });
+
+  socket.on("players", (list)=>{
+    document.getElementById("playerCount").textContent = list.length;
+  });
+
+  socket.on("roundSettled", (data)=>{
+    revealDice(data.dice, data.outcome);
+    const mine = data.roundResults.find(r=> socket && r.id === socket.id);
+    if(mine){
+      myBalance = mine.balance;
+      document.getElementById("balanceText").textContent = fmt(myBalance);
+      if(mine.delta > 0) toast(`Thắng +${fmt(mine.delta)}!`, "success");
+      else if(mine.delta < 0) toast(`Thua ${fmt(mine.delta)}`, "danger");
+    }
+    myBet = {tai:0, xiu:0};
+    document.getElementById("myTai").textContent = "";
+    document.getElementById("myXiu").textContent = "";
+  });
+
+  socket.on("chat", (msg)=>{
+    const log = document.getElementById("chatLog");
+    const el = document.createElement("div");
+    el.className = "chat-msg";
+    el.innerHTML = `<b>${escapeHtml(msg.name)}:</b> ${escapeHtml(msg.text)}`;
+    log.appendChild(el);
+    log.scrollTop = log.scrollHeight;
+  });
+}
+connect();
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, (c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+document.getElementById("chatSend").onclick = sendChat;
+document.getElementById("chatInput").addEventListener("keydown", (e)=>{ if(e.key==="Enter") sendChat(); });
+function sendChat(){
+  const input = document.getElementById("chatInput");
+  const text = input.value.trim();
+  if(!text || !socket) return;
+  socket.emit("chat", text);
+  input.value = "";
+}
+
+// ---------------- State rendering ----------------
+function applyState(state){
+  currentPhase = state.phase;
+  document.getElementById("roundId").textContent = state.roundId;
+  document.getElementById("statPhase").textContent =
+    state.phase === "betting" ? "Đang nhận cược" :
+    state.phase === "revealing" ? "Đang lắc xúc xắc" : "Đã có kết quả";
+
+  const label = document.getElementById("phaseLabel");
+  if(state.phase === "betting"){
+    label.textContent = "Đặt cược ngay!"; label.className = "phase-label phase-betting";
+    setDiceIdle();
+  } else if(state.phase === "revealing"){
+    label.textContent = "Đang lắc xúc xắc..."; label.className = "phase-label phase-revealing";
+    shakeDice();
+  } else {
+    label.textContent = "Kết quả phiên"; label.className = "phase-label phase-result";
+  }
+
+  document.getElementById("taiTotal").textContent = fmt(state.totals.tai);
+  document.getElementById("xiuTotal").textContent = fmt(state.totals.xiu);
+  document.getElementById("statTai").textContent = fmt(state.totals.tai);
+  document.getElementById("statXiu").textContent = fmt(state.totals.xiu);
+  if(state.playerCount != null) document.getElementById("playerCount").textContent = state.playerCount;
+
+  const remain = Math.max(0, state.phaseEndsAt - Date.now());
+  const total = state.phase === "betting" ? 15000 : state.phase === "revealing" ? 4000 : 4000;
+  updateRing(remain, total, state.phase);
+
+  if(state.phase !== "result"){
+    document.getElementById("resultBanner").innerHTML = "";
+  }
+}
+
+let ringInterval = null;
+function updateRing(remainMs, totalMs, phase){
+  clearInterval(ringInterval);
+  const ring = document.getElementById("ringFg");
+  const colorMap = { betting: "#3B82F6", revealing: "#F59E0B", result: "#22C55E" };
+  ring.style.stroke = colorMap[phase] || "#3B82F6";
+
+  function tick(){
+    const remain = Math.max(0, remainMs);
+    const pct = Math.max(0, Math.min(1, remain/totalMs));
+    ring.setAttribute("stroke-dasharray", RING_CIRC);
+    ring.setAttribute("stroke-dashoffset", RING_CIRC * (1-pct));
+    document.getElementById("countdownNum").textContent = Math.ceil(remain/1000);
+    remainMs -= 200;
+    if(remainMs < -200) clearInterval(ringInterval);
+  }
+  tick();
+  ringInterval = setInterval(tick, 200);
+}
+
+function setDiceIdle(){
+  [0,1,2].forEach(i=>{
+    const d = document.getElementById("die"+i);
+    d.textContent = "?"; d.className = "die";
+  });
+}
+function shakeDice(){
+  [0,1,2].forEach(i=>{
+    const d = document.getElementById("die"+i);
+    d.className = "die shaking";
+  });
+}
+const pips = {1:"⚀",2:"⚁",3:"⚂",4:"⚃",5:"⚄",6:"⚅"};
+function revealDice(dice, outcome){
+  dice.forEach((v,i)=>{
+    const d = document.getElementById("die"+i);
+    d.className = "die landed";
+    d.textContent = pips[v] || v;
+  });
+  const sum = dice[0]+dice[1]+dice[2];
+  const banner = document.getElementById("resultBanner");
+  const label = outcome === "bao" ? `BÃO (${sum}) — Cả 2 bên đều thua` :
+                outcome === "tai" ? `TÀI (${sum})` : `XỈU (${sum})`;
+  const cls = outcome === "bao" ? "result-bao" : outcome === "tai" ? "result-tai" : "result-xiu";
+  banner.innerHTML = `<div class="result-banner ${cls}">${label}</div>`;
+}
+
+function renderHistory(list){
+  const grid = document.getElementById("historyGrid");
+  const lst = document.getElementById("historyList");
+  grid.innerHTML = "";
+  lst.innerHTML = "";
+  list.forEach(h=>{
+    const cell = document.createElement("div");
+    cell.className = "hist-cell hist-" + h.outcome;
+    cell.textContent = h.outcome === "bao" ? "B" : h.outcome === "tai" ? "T" : "X";
+    grid.appendChild(cell);
+
+    const item = document.createElement("div");
+    item.className = "hist-item";
+    item.innerHTML = `<span>Phiên #${h.roundId} — <b style="color:${h.outcome==='tai'?'var(--success)':h.outcome==='xiu'?'var(--danger)':'var(--warning)'}">${h.outcome.toUpperCase()}</b></span><span class="dice-mini">${h.dice.join('-')} = ${h.sum}</span>`;
+    lst.appendChild(item);
+  });
+}
+
+function renderLeaderboard(list){
+  const el = document.getElementById("leaderboard");
+  el.innerHTML = "";
+  if(!list.length){ el.innerHTML = '<div style="color:var(--sub);font-size:13px;">Chưa có dữ liệu</div>'; return; }
+  list.forEach((p,i)=>{
+    const row = document.createElement("div");
+    row.className = "leader-item";
+    row.innerHTML = `<span><span class="leader-rank">#${i+1}</span>${escapeHtml(p.name)}</span><span style="color:var(--warning);font-weight:700;">${fmt(p.balance)}</span>`;
+    el.appendChild(row);
+  });
+}
+</script>
+</body>
+</html>

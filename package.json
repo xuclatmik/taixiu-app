@@ -1,0 +1,19 @@
+{
+  "name": "taixiu-app",
+  "version": "1.0.0",
+  "description": "Realtime Tai Xiu (dice high-low) demo - virtual currency only, for fun with friends",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5",
+    "cors": "^2.8.5"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
